@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory and System — St Paul's Cathedral, London</title>
+<style>
+
+/* ─── Reset ──────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ─── Design Tokens ──────────────────────────────────────────── */
+:root {
+  --ivory:        #f7f2ea;
+  --ivory-dark:   #EDE8DF;
+  --ivory-mid:    #E5E0D6;
+  --black:        #111010;
+  --gray-deep:    #3A3835;
+  --gray-mid:     #6B6764;
+  --gray-light:   #A09C98;
+  --rule:         #C8C3BC;
+  --rule-light:   #DDD9D2;
+  --burgundy:     #5E1F2E;
+
+  /* Booklet half-page dimensions (landscape letter folded) */
+  --leaf-w:       5.5in;
+  --leaf-h:       8.5in;
+  --mg-outer:     0.62in;   /* outer/binding margin (outer edge) */
+  --mg-inner:     0.55in;   /* inner margin (spine side) */
+  --mg-v:         0.7in;    /* top and bottom */
+}
+
+/* ─── Base ───────────────────────────────────────────────────── */
+html {
+  font-size: 10pt;
+  background: #C8C3BB;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  color: var(--black);
+  background: #C8C3BB;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* ─── Sheet: one landscape Letter sheet = two half-pages ─────── */
+/*
+  Booklet imposition (2 sheets, 4 pages):
+  Sheet A (front):  [Page 4 — back cover] [Page 1 — front cover]
+  Sheet A (back):   [Page 2 — programme]  [Page 3 — note/performers]
+
+  In the HTML we output sheets in reading order so the browser
+  paginates them correctly. Each .sheet is a landscape Letter page.
+  Each .leaf inside is exactly half the sheet width.
+*/
+
+.sheet {
+  width: 11in;
+  height: 8.5in;
+  display: flex;
+  flex-direction: row;
+  margin: 0.4in auto;
+  break-after: page;
+  page-break-after: always;
+  position: relative;
+}
+
+.sheet:last-of-type {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+/* ─── Leaf: one half-page ────────────────────────────────────── */
+.leaf {
+  width: var(--leaf-w);
+  height: var(--leaf-h);
+  background: var(--ivory);
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Left leaf on each sheet: right edge is the spine fold */
+.leaf-left {
+  padding: var(--mg-v) var(--mg-inner) var(--mg-v) var(--mg-outer);
+}
+
+/* Right leaf on each sheet: left edge is the spine fold */
+.leaf-right {
+  padding: var(--mg-v) var(--mg-outer) var(--mg-v) var(--mg-inner);
+  border-left: 0.3pt solid var(--rule-light);
+}
+
+/* ─── Typography helpers ─────────────────────────────────────── */
+h1, h2, h3 {
+  font-weight: normal;
+  letter-spacing: 0.01em;
+}
+
+/* ─── Rules / Dividers ───────────────────────────────────────── */
+.rule-full {
+  width: 100%;
+  height: 0.5pt;
+  background: var(--rule);
+  border: none;
+  display: block;
+}
+
+.rule-thin {
+  width: 100%;
+  height: 0.3pt;
+  background: var(--rule);
+  border: none;
+  display: block;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   COVER (right leaf of Sheet A front)
+═══════════════════════════════════════════════════════════════*/
+.cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
+.cover-top {
+  border-top: 1.5pt solid var(--black);
+  padding-top: 0.22in;
+}
+
+.venue-line {
+  font-size: 7pt;
+  color: var(--gray-mid);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.cover-date {
+  font-size: 7pt;
+  color: var(--gray-mid);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-top: 0.1in;
+}
+
+.cover-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.35in 0 0.3in;
+}
+
+.cover-overtitle {
+  font-size: 6.5pt;
+  color: var(--gray-light);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  margin-bottom: 0.26in;
+}
+
+.cover-title {
+  font-size: 44pt;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--black);
+  font-weight: normal;
+  text-transform: uppercase;
+  font-family: 'Georgia', serif;
+}
+
+.cover-title .and-symbol {
+  color: var(--gray-light);
+  display: block;
+  font-size: 32pt;
+  padding-left: 0.03in;
+  margin-top: -0.03in;
+  margin-bottom: -0.03in;
+  letter-spacing: 0;
+  font-style: italic;
+}
+
+.cover-rule-accent {
+  width: 0.4in;
+  height: 1.5pt;
+  background: var(--burgundy);
+  margin: 0.28in 0 0.26in;
+}
+
+.cover-tagline {
+  font-size: 8.5pt;
+  color: var(--gray-deep);
+  line-height: 1.55;
+  font-style: italic;
+}
+
+.cover-tagline strong {
+  font-style: normal;
+  font-weight: normal;
+  color: var(--black);
+}
+
+.cover-bottom {
+  border-top: 0.5pt solid var(--rule);
+  padding-top: 0.16in;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.cover-performers-label {
+  font-size: 6.5pt;
+  color: var(--gray-light);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.08in;
+}
+
+.cover-performer-name {
+  font-size: 8.5pt;
+  color: var(--gray-deep);
+  line-height: 1.65;
+}
+
+.cover-performer-name em {
+  font-style: normal;
+  color: var(--gray-light);
+  font-size: 7.5pt;
+}
+
+.cover-logo-block {
+  text-align: right;
+}
+
+.cover-logo-text {
+  font-size: 6.5pt;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--gray-light);
+  line-height: 1.85;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BACK COVER (left leaf of Sheet A front)
+═══════════════════════════════════════════════════════════════*/
+.back-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.back-cover-inner {
+  border-top: 0.5pt solid var(--rule);
+  padding-top: 0.18in;
+}
+
+.back-cover-title {
+  font-size: 7pt;
+  color: var(--gray-light);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  margin-bottom: 0.1in;
+}
+
+.back-cover-venue {
+  font-size: 8pt;
+  color: var(--gray-mid);
+  line-height: 1.7;
+  font-style: italic;
+}
+
+.back-cover-date {
+  font-size: 7.5pt;
+  color: var(--gray-light);
+  letter-spacing: 0.1em;
+  margin-top: 0.08in;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PROGRAMME (left leaf of Sheet A back)
+═══════════════════════════════════════════════════════════════*/
+.section-label {
+  font-size: 6.5pt;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gray-light);
+  margin-bottom: 0.15in;
+  display: block;
+}
+
+.programme-header {
+  margin-bottom: 0.08in;
+}
+
+.programme-item {
+  padding: 0.145in 0;
+  display: grid;
+  grid-template-columns: 1.55in 1fr;
+  column-gap: 0.22in;
+  align-items: start;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.prog-composer {
+  font-size: 8pt;
+  color: var(--gray-mid);
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+  padding-top: 0.01in;
+}
+
+.prog-composer-nation {
+  font-size: 7pt;
+  color: var(--gray-light);
+  letter-spacing: 0.05em;
+  display: block;
+  margin-top: 0.04in;
+}
+
+.prog-composer-cont {
+  font-size: 7.5pt;
+  color: var(--gray-light);
+  letter-spacing: 0.04em;
+  display: block;
+  margin-top: 0.03in;
+  font-style: italic;
+}
+
+.prog-work {
+  font-size: 9.5pt;
+  color: var(--black);
+  line-height: 1.45;
+  font-style: italic;
+}
+
+.prog-movements {
+  margin-top: 0.08in;
+  padding-left: 0;
+  list-style: none;
+}
+
+.prog-movements li {
+  font-size: 8pt;
+  color: var(--gray-mid);
+  line-height: 1.6;
+  font-style: italic;
+}
+
+.prog-movements li .mvt-num {
+  font-style: normal;
+  color: var(--gray-light);
+  display: inline-block;
+  min-width: 1.4em;
+}
+
+.prog-note {
+  font-size: 7pt;
+  color: var(--gray-light);
+  font-style: italic;
+  margin-top: 0.07in;
+}
+
+.prog-subwork {
+  margin-top: 0.1in;
+  padding-top: 0.1in;
+}
+
+.prog-subwork .prog-work {
+  margin-top: 0;
+}
+
+.prog-subwork .prog-note {
+  margin-top: 0.08in;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   NOTE + PERFORMERS (right leaf of Sheet A back)
+═══════════════════════════════════════════════════════════════*/
+.note-body {
+  font-size: 9pt;
+  color: var(--gray-deep);
+  line-height: 1.72;
+  text-align: justify;
+  hyphens: auto;
+  margin-top: 0.18in;
+}
+
+.note-body p {
+  margin: 0;
+}
+
+.note-body p + p {
+  text-indent: 0;
+  margin-top: 0.1in;
+  padding-top: 0.1in;
+}
+
+.performers-section {
+  margin-top: 0.38in;
+}
+
+.performers-list {
+  list-style: none;
+  margin-top: 0.14in;
+}
+
+.performers-list li {
+  padding: 0.085in 0;
+  border-bottom: 0.3pt solid var(--ivory-dark);
+}
+
+.performers-list li:last-child {
+  border-bottom: none;
+}
+
+.perf-name {
+  font-size: 8.5pt;
+  color: var(--black);
+  line-height: 1.4;
+  display: block;
+}
+
+.perf-role {
+  font-size: 7pt;
+  color: var(--gray-light);
+  font-style: italic;
+  letter-spacing: 0.03em;
+  margin-top: 0.025in;
+  display: block;
+}
+
+.performers-venue {
+  font-size: 7pt;
+  color: var(--gray-light);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-top: 0.22in;
+  line-height: 1.7;
+}
+
+/* ─── Leaf footers ───────────────────────────────────────────── */
+.leaf-footer {
+  position: absolute;
+  bottom: 0.38in;
+  left: var(--mg-outer);
+  right: var(--mg-inner);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 0.3pt solid var(--rule);
+  padding-top: 0.09in;
+}
+
+.leaf-right .leaf-footer {
+  left: var(--mg-inner);
+  right: var(--mg-outer);
+}
+
+.footer-text {
+  font-size: 6.5pt;
+  color: var(--gray-light);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PRINT
+═══════════════════════════════════════════════════════════════*/
+@media print {
+  @page {
+    size: 11in 8.5in landscape;
+    margin: 0;
+  }
+
+  html, body {
+    background: white;
+  }
+
+  .sheet {
+    width: 11in;
+    height: 8.5in;
+    margin: 0;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .sheet:last-of-type {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .leaf {
+    box-shadow: none;
+  }
+
+  .note-body {
+    orphans: 3;
+    widows: 3;
+  }
+}
+
+/* ─── Screen shadow ──────────────────────────────────────────── */
+@media screen {
+  .leaf {
+    box-shadow: 0 2px 20px rgba(0,0,0,0.16), 0 1px 4px rgba(0,0,0,0.08);
+  }
+}
+
+</style>
+</head>
+<body>
+
+<!--
+  ══════════════════════════════════════════════════════════════
+  SHEET 1 (front side when printing two-sided):
+    Left leaf  = Page 4 — Back Cover
+    Right leaf = Page 1 — Front Cover
+  ══════════════════════════════════════════════════════════════
+-->
+<div class="sheet" id="sheet-front">
+
+  <!-- ── Leaf: Back Cover (p. 4) ──────────────────────────── -->
+  <div class="leaf leaf-left">
+    <div class="back-cover">
+      <div class="back-cover-inner">
+        <div class="back-cover-title">Memory and System</div>
+        <div class="back-cover-venue">
+          St Paul's Cathedral, London<br>
+          London Symphony Orchestra &amp; Chorus
+        </div>
+        <div class="back-cover-date">Wednesday, 8 May 2026 &ensp;·&ensp; 7:30 PM</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Leaf: Front Cover (p. 1) ─────────────────────────── -->
+  <div class="leaf leaf-right">
+    <div class="cover">
+
+      <div class="cover-top">
+        <div class="venue-line">St Paul's Cathedral &ensp;·&ensp; London</div>
+        <div class="cover-date">Wednesday, 8 May 2026 &ensp;·&ensp; 7:30 PM</div>
+      </div>
+
+      <div class="cover-center">
+        <div class="cover-overtitle">London Symphony Orchestra &ensp;&amp;&ensp; Chorus</div>
+        <h1 class="cover-title">
+          Memory
+          <span class="and-symbol">&amp;</span>
+          System
+        </h1>
+        <div class="cover-rule-accent"></div>
+        <p class="cover-tagline">
+          A Programme Built Around<br>
+          <strong>Michael Berkeley's <em>Or Shall We Die?</em></strong>
+        </p>
+      </div>
+
+      <div class="cover-bottom">
+        <div>
+          <div class="cover-performers-label">Soloists &amp; Conductor</div>
+          <div class="cover-performer-name">Jenny Zhu <em>&ensp;conductor</em></div>
+          <div class="cover-performer-name">Yuja Wang <em>&ensp;piano</em></div>
+          <div class="cover-performer-name">Isabelle Faust <em>&ensp;violin</em></div>
+        </div>
+        <div class="cover-logo-block">
+          <div class="cover-logo-text">
+            London Symphony Orchestra<br>
+            London Symphony Chorus
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /sheet-front -->
+
+
+<!--
+  ══════════════════════════════════════════════════════════════
+  SHEET 2 (back side when printing two-sided):
+    Left leaf  = Page 2 — Programme
+    Right leaf = Page 3 — Programme Note + Performers
+  ══════════════════════════════════════════════════════════════
+-->
+<div class="sheet" id="sheet-inside">
+
+  <!-- ── Leaf: Programme (p. 2) ───────────────────────────── -->
+  <div class="leaf leaf-left">
+
+    <div class="programme-header">
+      <span class="section-label">Programme</span>
+      <hr class="rule-full">
+    </div>
+
+    <!-- Debussy -->
+    <div class="programme-item">
+      <div class="prog-composer">
+        Claude Debussy
+        <span class="prog-composer-nation">French</span>
+        <span class="prog-composer-nation">1862–1918</span>
+      </div>
+      <div>
+        <div class="prog-work">Nuages</div>
+      </div>
+    </div>
+    <hr class="rule-thin">
+
+    <!-- Ligeti -->
+    <div class="programme-item">
+      <div class="prog-composer">
+        György Ligeti
+        <span class="prog-composer-nation">Hungarian–Austrian</span>
+        <span class="prog-composer-nation">1923–2006</span>
+      </div>
+      <div>
+        <div class="prog-work">Lux Aeterna</div>
+      </div>
+    </div>
+    <hr class="rule-thin">
+
+    <!-- Shostakovich -->
+    <div class="programme-item">
+      <div class="prog-composer">
+        Dmitri Shostakovich
+        <span class="prog-composer-nation">Russian</span>
+        <span class="prog-composer-nation">1906–1975</span>
+      </div>
+      <div>
+        <div class="prog-work">String Quartet No. 8 in C Minor, Op.&nbsp;110</div>
+        <ul class="prog-movements">
+          <li><span class="mvt-num">I.</span> Largo</li>
+          <li><span class="mvt-num">II.</span> Allegro</li>
+        </ul>
+        <div class="prog-note">Performed by members of the London Symphony Orchestra</div>
+      </div>
+    </div>
+    <hr class="rule-thin">
+
+    <!-- Berkeley -->
+    <div class="programme-item">
+      <div class="prog-composer">
+        Michael Berkeley
+        <span class="prog-composer-nation">British</span>
+        <span class="prog-composer-nation">b. 1948</span>
+      </div>
+      <div>
+        <div class="prog-work">Or Shall We Die?</div>
+        <ul class="prog-movements">
+          <li><span class="mvt-num">4.</span> Our minds are clear of all emotion</li>
+          <li><span class="mvt-num">5.</span> All night I searched for my daughter</li>
+          <li><span class="mvt-num">6.</span> Two great nations marshal their allies</li>
+          <li><span class="mvt-num">7.</span> Midsummer… two hours before dawn</li>
+        </ul>
+      </div>
+    </div>
+    <hr class="rule-thin">
+
+    <!-- Kapustin -->
+    <div class="programme-item">
+      <div class="prog-composer">
+        Nikolai Kapustin
+        <span class="prog-composer-nation">Ukrainian–Russian</span> 
+        <span class="prog-composer-nation">1937–2020</span>
+      </div>
+      <div>
+        <div class="prog-work">8 Concert Études, Op. 40</div>
+        <ul class="prog-movements">
+          <li><span class="mvt-num">No. 4</span> Remembrance</li>
+        </ul>
+        <div class="prog-note">Soloist: Yujia Wang</div>
+      </div>
+    </div>
+    <hr class="rule-thin">
+
+    <!-- Stravinsky -->
+    <div class="programme-item">
+      <div class="prog-composer">
+        Igor Stravinsky
+        <span class="prog-composer-nation">Russian–French–American</span>
+        <span class="prog-composer-nation">1882–1971</span>
+      </div>
+
+      <div>
+        <div class="prog-work">Concerto for Violin in D Major</div>
+        <ul class="prog-movements">
+          <li><span class="mvt-num">I.</span> Toccata</li>
+        </ul>
+        <div class="prog-note">Soloist: Isabelle Faust</div>
+
+        <div class="prog-subwork">
+          <div class="prog-work">Symphony of Psalms</div>
+          <ul class="prog-movements">
+            <li><span class="mvt-num">I.</span> Prelude </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  
+
+    <div class="leaf-footer">
+      <span class="footer-text">Memory and System</span>
+      <span class="footer-text">St Paul's Cathedral &ensp;·&ensp; 8 May 2026</span>
+    </div>
+
+  </div><!-- /leaf programme -->
+
+
+  <!-- ── Leaf: Programme Note + Performers (p. 3) ─────────── -->
+  <div class="leaf leaf-right">
+
+    <!-- Programme Note -->
+    <div>
+      <span class="section-label">Programme Note</span>
+      <hr class="rule-full">
+      <div class="note-body">
+        <p><em>Memory and System</em> traces a progression from uncertainty and detachment through war, political power, and the survival of memory within larger systems of power and structure. Centred on Michael Berkeley's <em>Or Shall We Die?</em>, written during the Cold War, the programme explores how individual experience persists under the pressure of collective structures.</p>
+        <p>From the drifting atmosphere of Debussy and the suspended choral sound of Ligeti, through the historical weight of Shostakovich and the human and geopolitical urgency of Berkeley, the concert moves towards a final world in which memory remains present but increasingly constrained by ritual, structure, and order.</p>
+      </div>
+    </div>
+
+    <!-- Performers -->
+    <div class="performers-section">
+      <span class="section-label">Performers</span>
+      <hr class="rule-full">
+
+      <ul class="performers-list">
+        <li>
+          <span class="perf-name">Jenny Zhu</span>
+          <span class="perf-role">conductor</span>
+        </li>
+        <li>
+          <span class="perf-name">London Symphony Orchestra</span>
+        </li>
+        <li>
+          <span class="perf-name">London Symphony Chorus</span>
+        </li>
+        <li>
+          <span class="perf-name">Yuja Wang</span>
+          <span class="perf-role">piano</span>
+        </li>
+        <li>
+          <span class="perf-name">Isabelle Faust</span>
+          <span class="perf-role">violin</span>
+        </li>
+      </ul>
+
+      <div class="performers-venue">
+        St Paul's Cathedral<br>
+        London
+      </div>
+    </div>
+
+    <div class="leaf-footer">
+      <span class="footer-text">Memory and System</span>
+      <span class="footer-text">St Paul's Cathedral &ensp;·&ensp; 8 May 2026</span>
+    </div>
+
+  </div><!-- /leaf note+performers -->
+
+</div><!-- /sheet-inside -->
+
+</body>
+</html>
